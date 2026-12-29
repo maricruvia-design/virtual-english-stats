@@ -3,51 +3,56 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Virtual English League - Analizador Cuotas 20+</title>
+  <title>Virtual English League Pro</title>
   <style>
     body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 14px; }
-    h1 { font-size: 1.25rem; color: #38bdf8; margin: 0 0 4px; }
-    .sub { font-size: 0.82rem; color: #94a3b8; margin-bottom: 12px; }
-    .box { background: #1e293b; padding: 12px; border-radius: 12px; border: 1px solid #334155; margin-bottom: 14px; }
-    textarea { width: 100%; height: 70px; background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 8px; padding: 8px; box-sizing: border-box; font-size: 0.8rem; }
-    .btns { display: flex; gap: 8px; margin-top: 8px; }
-    button { flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.85rem; }
-    .btn-primary { background: #22c55e; color: #052e16; }
-    .btn-danger { background: #334155; color: #f87171; flex: 0.4; }
-    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
-    .card { background: #1e293b; padding: 12px; border-radius: 10px; border: 1px solid #334155; }
-    .card h3 { margin: 0 0 4px; font-size: 0.72rem; color: #94a3b8; text-transform: uppercase; }
-    .val { font-size: 1.35rem; font-weight: bold; color: #38bdf8; }
+    h1 { font-size: 1.2rem; color: #38bdf8; margin: 0 0 4px; }
+    .sub { font-size: 0.8rem; color: #94a3b8; margin-bottom: 10px; }
+    .box { background: #1e293b; padding: 10px; border-radius: 12px; border: 1px solid #334155; margin-bottom: 12px; }
+    textarea { width: 100%; height: 60px; background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 8px; padding: 8px; box-sizing: border-box; font-size: 0.8rem; }
+    .btns { display: flex; gap: 6px; margin-top: 8px; }
+    button { padding: 10px 8px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.8rem; }
+    .btn-primary { background: #22c55e; color: #052e16; flex: 2; }
+    .btn-excel { background: #0284c7; color: #fff; flex: 1.1; }
+    .btn-danger { background: #334155; color: #f87171; flex: 0.8; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
+    .card { background: #1e293b; padding: 11px; border-radius: 10px; border: 1px solid #334155; }
+    .card h3 { margin: 0 0 4px; font-size: 0.7rem; color: #94a3b8; text-transform: uppercase; }
+    .val { font-size: 1.3rem; font-weight: bold; color: #38bdf8; }
     .gold { color: #facc15; }
-    .detail { font-size: 0.78rem; color: #cbd5e1; margin-top: 4px; }
+    .detail { font-size: 0.75rem; color: #cbd5e1; margin-top: 3px; }
+    .filtros { display: flex; gap: 8px; margin-bottom: 10px; }
+    select { flex: 1; background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 9px; border-radius: 8px; font-size: 0.82rem; font-weight: bold; }
+    .equipo-box { background: #172554; border: 1px solid #3b82f6; padding: 10px; border-radius: 10px; margin-bottom: 12px; font-size: 0.82rem; display: none; }
     table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 10px; overflow: hidden; font-size: 0.8rem; }
     th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid #334155; }
     th { background: #020617; color: #94a3b8; }
-    .c20 { background: #713f12; color: #fef08a; padding: 2px 6px; border-radius: 5px; font-weight: bold; }
+    .badge-alta { background: #713f12; color: #fef08a; padding: 2px 6px; border-radius: 5px; font-weight: bold; }
   </style>
 </head>
 <body>
-  <h1>⚽ Virtual English League (Cuotas 20+)</h1>
+  <h1>⚽ Virtual English League Pro</h1>
   <div class="sub" id="estado">Guardados: 0 partidos</div>
 
   <div class="box">
     <textarea id="entrada" placeholder="Pega aquí los datos copiados de Metabet..."></textarea>
     <div class="btns">
-      <button class="btn-primary" onclick="procesarTexto()">📥 Analizar y Guardar</button>
-      <button class="btn-danger" onclick="borrarTodo()">🗑️ Limpiar</button>
+      <button class="btn-primary" onclick="procesarTexto()">📥 Analizar</button>
+      <button class="btn-excel" onclick="descargarExcel()">📊 Excel</button>
+      <button class="btn-danger" onclick="borrarTodo()">🗑️ Borrar</button>
     </div>
   </div>
 
   <div class="grid">
     <div class="card">
-      <h3>Cuotas 20+ Totales</h3>
-      <div class="val gold" id="c20-total">0</div>
-      <div class="detail" id="c20-pct">0% del total</div>
+      <h3 id="titulo-cuota">Cuotas 20+ Totales</h3>
+      <div class="val gold" id="c-alta-total">0</div>
+      <div class="detail" id="c-alta-pct">0% del total</div>
     </div>
     <div class="card">
       <h3>En Franja :40 a :16</h3>
-      <div class="val gold" id="c20-franja">0</div>
-      <div class="detail" id="c20-56">Minuto :56 exacto: 0</div>
+      <div class="val gold" id="c-alta-franja">0</div>
+      <div class="detail" id="c-alta-56">Minuto :56 exacto: 0</div>
     </div>
     <div class="card">
       <h3>Más de 2.5 Goles</h3>
@@ -61,7 +66,21 @@
     </div>
   </div>
 
-  <h2 style="font-size:0.95rem; margin: 0 0 8px;">🔥 Partidos con Cuota 20+ (y últimos 80)</h2>
+  <div class="filtros">
+    <select id="filtro-cuota" onchange="renderizar()">
+      <option value="0">Cuota: Todas</option>
+      <option value="5">Cuota: 5.0+</option>
+      <option value="10">Cuota: 10.0+</option>
+      <option value="15">Cuota: 15.0+</option>
+      <option value="20" selected>Cuota: 20.0+</option>
+    </select>
+    <select id="filtro-equipo" onchange="renderizar()">
+      <option value="TODOS">Equipo: Todos</option>
+    </select>
+  </div>
+
+  <div class="equipo-box" id="panel-equipo"></div>
+
   <table>
     <thead>
       <tr>
@@ -75,70 +94,55 @@
   </table>
 
   <script>
-    let historial = JSON.parse(localStorage.getItem('metabet_vel_v2') || '[]');
+    var historial = JSON.parse(localStorage.getItem('metabet_vel_v2') || '[]');
 
     function extraerPartidos(texto) {
-      // Limpiar líneas vacías y unir fragmentos partidos por Shadow DOM
-      const raw = texto.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('@') && !l.includes('{'));
-      const nuevos = [];
+      var raw = texto.split('\n').map(function(l) { return l.trim(); }).filter(function(l) { return l && l.charAt(0) !== '@' && l.indexOf('{') === -1; });
+      var nuevos = [];
 
-      // Buscar cualquier patrón de fecha (DD.MM) seguido de hora (H:MM) y marcador (G:G)
-      for (let i = 0; i < raw.length - 5; i++) {
-        let fecha = '', hora = '', idxSig = i + 1;
-
-        // Caso 1: "29.12 4:00" en la misma línea
-        let mFH = raw[i].match(/^(\d{2}\.\d{2})\s+(\d{1,2}:\d{2})$/);
+      for (var i = 0; i < raw.length - 5; i++) {
+        var fecha = '', hora = '', idxSig = i + 1;
+        var mFH = raw[i].match(/^(\d{2}\.\d{2})\s+(\d{1,2}:\d{2})$/);
         if (mFH) {
-          fecha = mFH[1];
-          hora = mFH[2];
+          fecha = mFH[1]; hora = mFH[2];
         } else if (/^\d{2}\.\d{2}$/.test(raw[i]) && /^\d{1,2}:\d{2}$/.test(raw[i + 1])) {
-          // Caso 2: "29.12" en una línea y "4:00" en la siguiente
-          fecha = raw[i];
-          hora = raw[i + 1];
-          idxSig = i + 2;
+          fecha = raw[i]; hora = raw[i + 1]; idxSig = i + 2;
         } else {
           continue;
         }
 
-        // Buscar el marcador en las siguientes 3 líneas (ej. "0:4(0:2)" o "0:4")
-        let gl = null, gv = null, idxEq = -1;
-        for (let k = idxSig; k < Math.min(idxSig + 3, raw.length); k++) {
-          let mMarc = raw[k].match(/^(\d+):(\d+)/);
+        var gl = null, gv = null, idxEq = -1;
+        for (var k = idxSig; k < Math.min(idxSig + 3, raw.length); k++) {
+          var mMarc = raw[k].match(/^(\d+):(\d+)/);
           if (mMarc) {
-            gl = parseInt(mMarc[1], 10);
-            gv = parseInt(mMarc[2], 10);
-            // Saltar paréntesis de primer tiempo si vino en la línea siguiente ej "(0:2)"
+            gl = parseInt(mMarc[1], 10); gv = parseInt(mMarc[2], 10);
             idxEq = (raw[k + 1] && /^\(\d+:\d+\)$/.test(raw[k + 1])) ? k + 2 : k + 1;
             break;
           }
         }
 
         if (gl === null || idxEq + 1 >= raw.length) continue;
-
-        const local = raw[idxEq];
-        const visita = raw[idxEq + 1];
+        var local = raw[idxEq], visita = raw[idxEq + 1];
         if (!local || !visita || /^\d+(\.\d+)?$/.test(local)) continue;
 
-        // Buscar cuotas numéricas en las siguientes 10 líneas
-        const cuotas = [];
-        for (let j = idxEq + 2; j < Math.min(idxEq + 12, raw.length); j++) {
-          if (/^\d{2}\.\d{2}/.test(raw[j])) break; // Llegamos al siguiente partido
+        var cuotas = [];
+        for (var j = idxEq + 2; j < Math.min(idxEq + 12, raw.length); j++) {
+          if (/^\d{2}\.\d{2}/.test(raw[j])) break;
           if (/^\d+(\.\d+)?$/.test(raw[j])) {
-            const num = parseFloat(raw[j]);
+            var num = parseFloat(raw[j]);
             if (num >= 1.01 && num <= 500) cuotas.push(num);
           }
         }
 
-        const c1 = cuotas[0] || 0, cx = cuotas[1] || 0, c2 = cuotas[2] || 0;
-        const min = parseInt(hora.split(':')[1], 10);
-        const res = gl > gv ? '1' : (gv > gl ? '2' : 'X');
-        const cGan = res === '1' ? c1 : (res === '2' ? c2 : cx);
-        const id = `${fecha}_${hora}_${local}_${visita}`;
+        var c1 = cuotas[0] || 0, cx = cuotas[1] || 0, c2 = cuotas[2] || 0;
+        var min = parseInt(hora.split(':')[1], 10);
+        var res = gl > gv ? '1' : (gv > gl ? '2' : 'X');
+        var cGan = res === '1' ? c1 : (res === '2' ? c2 : cx);
+        var id = fecha + '_' + hora + '_' + local + '_' + visita;
 
         nuevos.push({
-          id, fecha, hora, min, local, visita,
-          gl, gv, totalGoles: gl + gv, res, cGan,
-          es20: cGan >= 20,
+          id: id, fecha: fecha, hora: hora, min: min, local: local, visita: visita,
+          gl: gl, gv: gv, totalGoles: gl + gv, res: res, cGan: cGan,
           enFranja: (min >= 40 || min <= 16),
           es56: (min === 56)
         });
@@ -147,68 +151,146 @@
     }
 
     function procesarTexto() {
-      const txt = document.getElementById('entrada').value;
+      var txt = document.getElementById('entrada').value;
       if (!txt.trim()) return;
-      const encontrados = extraerPartidos(txt);
-      const ids = new Set(historial.map(p => p.id));
-      let agregados = 0;
-      for (const p of encontrados) {
-        if (!ids.has(p.id)) {
+      var encontrados = extraerPartidos(txt);
+      var ids = {};
+      historial.forEach(function(p) { ids[p.id] = true; });
+      var agregados = 0;
+      encontrados.forEach(function(p) {
+        if (!ids[p.id]) {
           historial.unshift(p);
-          ids.add(p.id);
+          ids[p.id] = true;
           agregados++;
         }
-      }
+      });
       localStorage.setItem('metabet_vel_v2', JSON.stringify(historial));
       document.getElementById('entrada').value = '';
+      actualizarSelectorEquipos();
       renderizar(agregados, encontrados.length);
     }
 
+    function actualizarSelectorEquipos() {
+      var sel = document.getElementById('filtro-equipo');
+      var actual = sel.value;
+      var mapa = {};
+      historial.forEach(function(p) { mapa[p.local] = true; mapa[p.visita] = true; });
+      var ordenados = Object.keys(mapa).sort();
+      sel.innerHTML = '';
+      var optTodos = document.createElement('option');
+      optTodos.value = 'TODOS';
+      optTodos.textContent = 'Equipo: Todos';
+      sel.appendChild(optTodos);
+      ordenados.forEach(function(eq) {
+        var opt = document.createElement('option');
+        opt.value = eq;
+        opt.textContent = eq;
+        sel.appendChild(opt);
+      });
+      if (mapa[actual]) sel.value = actual;
+    }
+
+    function descargarExcel() {
+      if (!historial.length) return alert('Aún no hay partidos guardados.');
+      var csv = 'Fecha,Hora,Minuto,Local,Visita,Goles Local,Goles Visita,Resultado,Cuota Ganadora,Franja 40-16,Minuto 56\n';
+      historial.forEach(function(p) {
+        csv += p.fecha + ',' + p.hora + ',' + p.min + ',"' + p.local + '","' + p.visita + '",' + p.gl + ',' + p.gv + ',' + p.res + ',' + p.cGan + ',' + (p.enFranja ? 'SI' : 'NO') + ',' + (p.es56 ? 'SI' : 'NO') + '\n';
+      });
+      var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'metabet_virtual_' + new Date().toISOString().slice(0, 10) + '.csv';
+      a.click();
+    }
+
     function borrarTodo() {
-      if (confirm('¿Borrar todo el historial guardado en este teléfono?')) {
+      if (confirm('¿Seguro que quieres borrar todo el historial?')) {
         historial = [];
         localStorage.removeItem('metabet_vel_v2');
+        actualizarSelectorEquipos();
         renderizar(0, 0);
       }
     }
 
-    function renderizar(agregados = 0, detectados = 0) {
-      const total = historial.length;
-      document.getElementById('estado').innerText =
-        `Guardados: ${total} partidos` + (detectados ? ` (Leídos: ${detectados} | Nuevos: +${agregados})` : '');
+    function renderizar(agregados, detectados) {
+      var minCuota = parseFloat(document.getElementById('filtro-cuota').value);
+      var eqSel = document.getElementById('filtro-equipo').value;
 
-      const lista20 = historial.filter(p => p.es20);
-      const enFranja20 = lista20.filter(p => p.enFranja).length;
-      const en56_20 = lista20.filter(p => p.es56).length;
-      const over25 = historial.filter(p => p.totalGoles > 2.5).length;
-      const empates = historial.filter(p => p.res === 'X').length;
+      document.getElementById('estado').textContent =
+        'Guardados: ' + historial.length + ' partidos' + (detectados ? ' (Leídos: ' + detectados + ' | Nuevos: +' + agregados + ')' : '');
 
-      let sinOver = 0;
-      for (const p of historial) { if (p.totalGoles <= 2.5) sinOver++; else break; }
-      let sinX = 0;
-      for (const p of historial) { if (p.res !== 'X') sinX++; else break; }
+      var base = eqSel === 'TODOS'
+        ? historial
+        : historial.filter(function(p) { return p.local === eqSel || p.visita === eqSel; });
 
-      document.getElementById('c20-total').innerText = lista20.length;
-      document.getElementById('c20-pct').innerText = total ? `${((lista20.length / total) * 100).toFixed(1)}% del total` : '0%';
-      document.getElementById('c20-franja').innerText = enFranja20;
-      document.getElementById('c20-56').innerText = `Minuto :56 exacto: ${en56_20}`;
-      document.getElementById('over25').innerText = total ? `${Math.round((over25 / total) * 100)}%` : '0%';
-      document.getElementById('racha-over').innerText = `${sinOver} seguidos sin +2.5`;
-      document.getElementById('empates').innerText = total ? `${Math.round((empates / total) * 100)}%` : '0%';
-      document.getElementById('racha-empate').innerText = `${sinX} seguidos sin X`;
+      var panelEq = document.getElementById('panel-equipo');
+      if (eqSel !== 'TODOS' && base.length > 0) {
+        var sinGanar = 0, sinEmpatar = 0, sinOverEq = 0;
+        for (var i = 0; i < base.length; i++) {
+          var gano = (base[i].local === eqSel && base[i].res === '1') || (base[i].visita === eqSel && base[i].res === '2');
+          if (!gano) sinGanar++; else break;
+        }
+        for (var j = 0; j < base.length; j++) { if (base[j].res !== 'X') sinEmpatar++; else break; }
+        for (var k = 0; k < base.length; k++) { if (base[k].totalGoles <= 2.5) sinOverEq++; else break; }
+        panelEq.style.display = 'block';
+        panelEq.textContent = '📊 Rachas de ' + eqSel + ' (' + base.length + ' jugados): ' + sinGanar + ' sin ganar | ' + sinEmpatar + ' sin empatar | ' + sinOverEq + ' sin +2.5 goles';
+      } else {
+        panelEq.style.display = 'none';
+      }
 
-      const mostrar = [...lista20, ...historial.filter(p => !p.es20)].slice(0, 80);
-      document.getElementById('tabla').innerHTML = mostrar.map(p => `
-        <tr>
-          <td>${p.hora}${p.es56 ? ' 🎯' : (p.enFranja ? ' ⏱️' : '')}</td>
-          <td><b>${p.local}</b> - <b>${p.visita}</b></td>
-          <td>${p.gl}:${p.gv}</td>
-          <td>${p.es20 ? `<span class="c20">${p.cGan}</span>` : (p.cGan || '-')}</td>
-        </tr>
-      `).join('');
+      var total = base.length;
+      var altas = base.filter(function(p) { return p.cGan >= minCuota && minCuota > 0; });
+      var enFranja = altas.filter(function(p) { return p.enFranja; }).length;
+      var en56 = altas.filter(function(p) { return p.es56; }).length;
+      var over25 = base.filter(function(p) { return p.totalGoles > 2.5; }).length;
+      var empates = base.filter(function(p) { return p.res === 'X'; }).length;
+
+      var sinOver = 0;
+      for (var a = 0; a < base.length; a++) { if (base[a].totalGoles <= 2.5) sinOver++; else break; }
+      var sinX = 0;
+      for (var b = 0; b < base.length; b++) { if (base[b].res !== 'X') sinX++; else break; }
+
+      document.getElementById('titulo-cuota').textContent = minCuota > 0 ? 'Cuotas ' + minCuota + '+ Totales' : 'Total Partidos';
+      document.getElementById('c-alta-total').textContent = minCuota > 0 ? altas.length : total;
+      document.getElementById('c-alta-pct').textContent = (total && minCuota > 0) ? ((altas.length / total) * 100).toFixed(1) + '% del total' : 'Mostrando todos';
+      document.getElementById('c-alta-franja').textContent = minCuota > 0 ? enFranja : base.filter(function(p) { return p.enFranja; }).length;
+      document.getElementById('c-alta-56').textContent = 'Minuto :56 exacto: ' + (minCuota > 0 ? en56 : base.filter(function(p) { return p.es56; }).length);
+      document.getElementById('over25').textContent = total ? Math.round((over25 / total) * 100) + '%' : '0%';
+      document.getElementById('racha-over').textContent = sinOver + ' seguidos sin +2.5';
+      document.getElementById('empates').textContent = total ? Math.round((empates / total) * 100) + '%' : '0%';
+      document.getElementById('racha-empate').textContent = sinX + ' seguidos sin X';
+
+      var tbody = document.getElementById('tabla');
+      tbody.innerHTML = '';
+      var listaMostrar = (minCuota > 0 ? base.filter(function(p) { return p.cGan >= minCuota; }) : base).slice(0, 100);
+
+      listaMostrar.forEach(function(p) {
+        var fila = tbody.insertRow();
+        var cHora = fila.insertCell();
+        cHora.textContent = p.hora + (p.es56 ? ' 🎯' : (p.enFranja ? ' ⏱️' : ''));
+
+        var cPart = fila.insertCell();
+        cPart.textContent = p.local + ' - ' + p.visita;
+        cPart.style.fontWeight = 'bold';
+
+        var cRes = fila.insertCell();
+        cRes.textContent = p.gl + ':' + p.gv;
+
+        var cCuota = fila.insertCell();
+        if (p.cGan >= 10) {
+          var span = document.createElement('span');
+          span.className = 'badge-alta';
+          span.textContent = p.cGan;
+          cCuota.appendChild(span);
+        } else {
+          cCuota.textContent = p.cGan || '-';
+        }
+      });
     }
 
-    renderizar();
+    actualizarSelectorEquipos();
+    renderizar(0, 0);
   </script>
 </body>
 </html>
