@@ -26,7 +26,7 @@ def extraer_metabet():
         )
         page = context.new_page()
         print("Abriendo Metabet...")
-        page.goto("https://metabet.tv/es/sport/results", wait_until="networkidle", timeout=60000))
+        page.goto("https://metabet.tv/es/sport/results", wait_until="networkidle", timeout=60000)
         page.wait_for_timeout(5000)
 
         # Intentar hacer clic en Deportes Virtuales si está visible
