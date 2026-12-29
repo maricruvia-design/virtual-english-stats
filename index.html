@@ -3,130 +3,178 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Virtual English League - Analizador</title>
+  <title>Virtual English League - Analizador Cuotas 20+</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
-    h1 { font-size: 1.3rem; color: #38bdf8; margin-bottom: 4px; }
-    .sub { font-size: 0.85rem; color: #94a3b8; margin-bottom: 16px; }
-    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
-    .card { background: #1e293b; padding: 14px; border-radius: 12px; border: 1px solid #334155; }
-    .card h3 { margin: 0 0 6px; font-size: 0.8rem; color: #94a3b8; text-transform: uppercase; }
-    .val { font-size: 1.5rem; font-weight: bold; color: #22c55e; }
-    .racha { font-size: 0.85rem; color: #facc15; margin-top: 4px; }
-    .alerta { background: #422006; border: 1px solid #eab308; color: #fef08a; padding: 12px; border-radius: 10px; margin-bottom: 16px; font-size: 0.9rem; }
-    table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 10px; overflow: hidden; font-size: 0.85rem; }
-    th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #334155; }
-    th { background: #0f172a; color: #94a3b8; }
-    .badge { padding: 2px 6px; border-radius: 6px; font-weight: bold; font-size: 0.75rem; }
-    .b-si { background: #166534; color: #bbf7d0; }
-    .b-no { background: #334155; color: #cbd5e1; }
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 14px; }
+    h1 { font-size: 1.25rem; color: #38bdf8; margin: 0 0 4px; }
+    .sub { font-size: 0.8rem; color: #94a3b8; margin-bottom: 12px; }
+    .box { background: #1e293b; padding: 12px; border-radius: 12px; border: 1px solid #334155; margin-bottom: 14px; }
+    textarea { width: 100%; height: 70px; background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 8px; padding: 8px; box-sizing: border-box; font-size: 0.8rem; }
+    .btns { display: flex; gap: 8px; margin-top: 8px; }
+    button { flex: 1; padding: 10px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.85rem; }
+    .btn-primary { background: #22c55e; color: #052e16; }
+    .btn-danger { background: #334155; color: #f87171; flex: 0.4; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 14px; }
+    .card { background: #1e293b; padding: 12px; border-radius: 10px; border: 1px solid #334155; }
+    .card h3 { margin: 0 0 4px; font-size: 0.72rem; color: #94a3b8; text-transform: uppercase; }
+    .val { font-size: 1.35rem; font-weight: bold; color: #38bdf8; }
+    .gold { color: #facc15; }
+    .detail { font-size: 0.78rem; color: #cbd5e1; margin-top: 4px; }
+    table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 10px; overflow: hidden; font-size: 0.8rem; }
+    th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid #334155; }
+    th { background: #020617; color: #94a3b8; }
+    .c20 { background: #713f12; color: #fef08a; padding: 2px 6px; border-radius: 5px; font-weight: bold; }
   </style>
 </head>
 <body>
-  <h1>⚽ Virtual English League</h1>
-  <div class="sub" id="info">Cargando historial de partidos...</div>
+  <h1>⚽ Virtual English League (Cuotas 20+)</h1>
+  <div class="sub" id="estado">Historial guardado en este teléfono: 0 partidos</div>
 
-  <div id="alertas"></div>
+  <div class="box">
+    <textarea id="entrada" placeholder="Pega aquí los datos copiados de Metabet (o usa el Marcador Mágico en Brave)..."></textarea>
+    <div class="btns">
+      <button class="btn-primary" onclick="procesarTexto()">📥 Analizar y Guardar</button>
+      <button class="btn-danger" onclick="borrarTodo()">🗑️ Limpiar</button>
+    </div>
+  </div>
 
   <div class="grid">
     <div class="card">
-      <h3>Más de 2.5 Goles</h3>
-      <div class="val" id="over25">0%</div>
-      <div class="racha" id="racha-over">Sin racha</div>
+      <h3>Cuotas 20+ Totales</h3>
+      <div class="val gold" id="c20-total">0</div>
+      <div class="detail" id="c20-pct">0% del total</div>
     </div>
     <div class="card">
-      <h3>Ambos Anotan (BTTS)</h3>
-      <div class="val" id="btts">0%</div>
-      <div class="racha" id="racha-btts">Sin racha</div>
+      <h3>En Franja :40 a :16</h3>
+      <div class="val gold" id="c20-franja">0</div>
+      <div class="detail" id="c20-56">Minuto :56 exacto: 0</div>
+    </div>
+    <div class="card">
+      <h3>Más de 2.5 Goles</h3>
+      <div class="val" id="over25">0%</div>
+      <div class="detail" id="racha-over">0 seguidos sin +2.5</div>
     </div>
     <div class="card">
       <h3>Empates (X)</h3>
       <div class="val" id="empates">0%</div>
-      <div class="racha" id="racha-empate">Sin racha</div>
-    </div>
-    <div class="card">
-      <h3>Local / Visita</h3>
-      <div class="val" id="lv" style="font-size:1.1rem;">0% / 0%</div>
-      <div class="racha" id="total-partidos">0 partidos</div>
+      <div class="detail" id="racha-empate">0 seguidos sin X</div>
     </div>
   </div>
 
-  <h2 style="font-size:1rem; margin-bottom:8px;">Últimos Resultados Guardados</h2>
+  <h2 style="font-size:0.95rem; margin: 0 0 8px;">🔥 Partidos con Cuota 20+ (y últimos 50)</h2>
   <table>
     <thead>
       <tr>
         <th>Hora</th>
         <th>Partido</th>
-        <th>Marcador</th>
-        <th>+2.5</th>
+        <th>Res</th>
+        <th>Cuota</th>
       </tr>
     </thead>
     <tbody id="tabla"></tbody>
   </table>
 
   <script>
-    function calcularRachaSin(lista, condicionFn) {
-      let c = 0;
-      for (let p of lista) {
-        if (!condicionFn(p)) c++;
-        else break;
-      }
-      return c;
-    }
+    let historial = JSON.parse(localStorage.getItem('metabet_vel_v1') || '[]');
 
-    async function cargar() {
-      try {
-        const res = await fetch('datos.json?t=' + Date.now());
-        if (!res.ok) throw new Error('Aún no hay datos');
-        const datos = await res.json();
+    function extraerPartidos(texto) {
+      const lineas = texto.split('\n').map(l => l.trim()).filter(Boolean);
+      const nuevos = [];
+      const reFecha = /^(\d{2}\.\d{2})\s+(\d{1,2}):(\d{2})$/;
+      const reMarcador = /^(\d+):(\d+)\((\d+):(\d+)\)$/;
+      const reCuota = /^\d+(\.\d+)?$/;
 
-        if (!datos.length) {
-          document.getElementById('info').innerText = 'Aún no se han capturado partidos. Ejecuta el robot en Actions.';
-          return;
+      for (let i = 0; i < lineas.length - 4; i++) {
+        const mF = lineas[i].match(reFecha);
+        const mM = lineas[i + 1].match(reMarcador);
+        if (mF && mM) {
+          const fecha = mF[1], h = mF[2], minStr = mF[3], min = parseInt(minStr, 10);
+          const gl = parseInt(mM[1], 10), gv = parseInt(mM[2], 10);
+          const local = lineas[i + 2], visita = lineas[i + 3];
+          const cuotas = [];
+          for (let j = i + 4; j < Math.min(i + 8, lineas.length); j++) {
+            if (reCuota.test(lineas[j])) cuotas.push(parseFloat(lineas[j]));
+          }
+          const c1 = cuotas[0] || 0, cx = cuotas[1] || 0, c2 = cuotas[2] || 0;
+          const res = gl > gv ? '1' : (gv > gl ? '2' : 'X');
+          const cGan = res === '1' ? c1 : (res === '2' ? c2 : cx);
+          const id = `${fecha}_${h}:${minStr}_${local}_${visita}`;
+
+          nuevos.push({
+            id, fecha, hora: `${h}:${minStr}`, min, local, visita,
+            gl, gv, totalGoles: gl + gv, res, cGan,
+            es20: cGan >= 20,
+            enFranja: (min >= 40 || min <= 16),
+            es56: (min === 56)
+          });
         }
+      }
+      return nuevos;
+    }
 
-        const total = datos.length;
-        const over25 = datos.filter(p => p.total_goles > 2.5).length;
-        const btts = datos.filter(p => p.ambos_anotan).length;
-        const empates = datos.filter(p => p.resultado === 'X').length;
-        const locales = datos.filter(p => p.resultado === '1').length;
-        const visitas = datos.filter(p => p.resultado === '2').length;
+    function procesarTexto(textoExterno) {
+      const txt = textoExterno || document.getElementById('entrada').value;
+      if (!txt.trim()) return;
+      const encontrados = extraerPartidos(txt);
+      const ids = new Set(historial.map(p => p.id));
+      let agregados = 0;
+      for (const p of encontrados) {
+        if (!ids.has(p.id)) {
+          historial.unshift(p);
+          ids.add(p.id);
+          agregados++;
+        }
+      }
+      localStorage.setItem('metabet_vel_v1', JSON.stringify(historial));
+      document.getElementById('entrada').value = '';
+      renderizar(agregados);
+    }
 
-        const sinOver = calcularRachaSin(datos, p => p.total_goles > 2.5);
-        const sinBtts = calcularRachaSin(datos, p => p.ambos_anotan);
-        const sinEmpate = calcularRachaSin(datos, p => p.resultado === 'X');
-
-        document.getElementById('info').innerText = `Última actualización: ${datos[0].capturado_en}`;
-        document.getElementById('over25').innerText = Math.round((over25 / total) * 100) + '%';
-        document.getElementById('btts').innerText = Math.round((btts / total) * 100) + '%';
-        document.getElementById('empates').innerText = Math.round((empates / total) * 100) + '%';
-        document.getElementById('lv').innerText = `${Math.round((locales/total)*100)}% / ${Math.round((visitas/total)*100)}%`;
-        document.getElementById('total-partidos').innerText = `${total} partidos analizados`;
-
-        document.getElementById('racha-over').innerText = `${sinOver} seguidos sin +2.5`;
-        document.getElementById('racha-btts').innerText = `${sinBtts} seguidos sin BTTS`;
-        document.getElementById('racha-empate').innerText = `${sinEmpate} seguidos sin empate`;
-
-        let alertasHtml = '';
-        if (sinEmpate >= 5) alertasHtml += `<div class="alerta">⚠️ <b>Racha detectada:</b> Van <b>${sinEmpate} partidos seguidos</b> sin empate.</div>`;
-        if (sinOver >= 4) alertasHtml += `<div class="alerta">⚠️ <b>Racha detectada:</b> Van <b>${sinOver} partidos seguidos</b> con menos de 2.5 goles.</div>`;
-        if (sinBtts >= 4) alertasHtml += `<div class="alerta">⚠️ <b>Racha detectada:</b> Van <b>${sinBtts} partidos seguidos</b> sin que ambos anoten.</div>`;
-        document.getElementById('alertas').innerHTML = alertasHtml;
-
-        const tbody = document.getElementById('tabla');
-        tbody.innerHTML = datos.slice(0, 50).map(p => `
-          <tr>
-            <td>${p.fecha}<br><small style="color:#94a3b8">${p.hora}</small></td>
-            <td><b>${p.local}</b> vs <b>${p.visita}</b></td>
-            <td><b>${p.goles_local}:${p.goles_visita}</b> <small style="color:#94a3b8">(${p.ht_local}:${p.ht_visita})</small></td>
-            <td><span class="badge ${p.total_goles > 2.5 ? 'b-si' : 'b-no'}">${p.total_goles > 2.5 ? 'SÍ' : 'NO'}</span></td>
-          </tr>
-        `).join('');
-      } catch (e) {
-        document.getElementById('info').innerText = 'Esperando la primera captura automática de datos...';
+    function borrarTodo() {
+      if (confirm('¿Borrar todo el historial guardado en este teléfono?')) {
+        historial = [];
+        localStorage.removeItem('metabet_vel_v1');
+        renderizar(0);
       }
     }
-    cargar();
+
+    function renderizar(agregados = 0) {
+      const total = historial.length;
+      document.getElementById('estado').innerText =
+        `Guardados: ${total} partidos` + (agregados ? ` (+${agregados} nuevos)` : '');
+
+      const lista20 = historial.filter(p => p.es20);
+      const enFranja20 = lista20.filter(p => p.enFranja).length;
+      const en56_20 = lista20.filter(p => p.es56).length;
+      const over25 = historial.filter(p => p.totalGoles > 2.5).length;
+      const empates = historial.filter(p => p.res === 'X').length;
+
+      let sinOver = 0;
+      for (const p of historial) { if (p.totalGoles <= 2.5) sinOver++; else break; }
+      let sinX = 0;
+      for (const p of historial) { if (p.res !== 'X') sinX++; else break; }
+
+      document.getElementById('c20-total').innerText = lista20.length;
+      document.getElementById('c20-pct').innerText = total ? `${((lista20.length / total) * 100).toFixed(1)}% del total` : '0%';
+      document.getElementById('c20-franja').innerText = enFranja20;
+      document.getElementById('c20-56').innerText = `Minuto :56 exacto: ${en56_20}`;
+      document.getElementById('over25').innerText = total ? `${Math.round((over25 / total) * 100)}%` : '0%';
+      document.getElementById('racha-over').innerText = `${sinOver} seguidos sin +2.5`;
+      document.getElementById('empates').innerText = total ? `${Math.round((empates / total) * 100)}%` : '0%';
+      document.getElementById('racha-empate').innerText = `${sinX} seguidos sin X`;
+
+      const mostrar = [...lista20, ...historial.filter(p => !p.es20)].slice(0, 80);
+      document.getElementById('tabla').innerHTML = mostrar.map(p => `
+        <tr>
+          <td>${p.hora}${p.es56 ? ' 🎯' : (p.enFranja ? ' ⏱️' : '')}</td>
+          <td><b>${p.local}</b> - <b>${p.visita}</b></td>
+          <td>${p.gl}:${p.gv}</td>
+          <td>${p.es20 ? `<span class="c20">${p.cGan}</span>` : (p.cGan || '-')}</td>
+        </tr>
+      `).join('');
+    }
+
+    renderizar();
   </script>
 </body>
 </html>
