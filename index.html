@@ -159,10 +159,15 @@
       var agregados = 0;
       encontrados.forEach(function(p) {
         if (!ids[p.id]) {
-          historial.unshift(p);
+          historial.push(p);
           ids[p.id] = true;
           agregados++;
         }
+      });
+      historial.sort(function(a, b) {
+        var fa = a.fecha.split('.').reverse().join('') + ('0' + a.hora).slice(-5);
+        var fb = b.fecha.split('.').reverse().join('') + ('0' + b.hora).slice(-5);
+        return fb.localeCompare(fa);
       });
       localStorage.setItem('metabet_vel_v2', JSON.stringify(historial));
       document.getElementById('entrada').value = '';
