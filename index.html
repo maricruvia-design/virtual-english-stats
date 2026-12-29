@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual English League - Analizador</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 16px; }
+    h1 { font-size: 1.3rem; color: #38bdf8; margin-bottom: 4px; }
+    .sub { font-size: 0.85rem; color: #94a3b8; margin-bottom: 16px; }
+    .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+    .card { background: #1e293b; padding: 14px; border-radius: 12px; border: 1px solid #334155; }
+    .card h3 { margin: 0 0 6px; font-size: 0.8rem; color: #94a3b8; text-transform: uppercase; }
+    .val { font-size: 1.5rem; font-weight: bold; color: #22c55e; }
+    .racha { font-size: 0.85rem; color: #facc15; margin-top: 4px; }
+    .alerta { background: #422006; border: 1px solid #eab308; color: #fef08a; padding: 12px; border-radius: 10px; margin-bottom: 16px; font-size: 0.9rem; }
+    table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 10px; overflow: hidden; font-size: 0.85rem; }
+    th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #334155; }
+    th { background: #0f172a; color: #94a3b8; }
+    .badge { padding: 2px 6px; border-radius: 6px; font-weight: bold; font-size: 0.75rem; }
+    .b-si { background: #166534; color: #bbf7d0; }
+    .b-no { background: #334155; color: #cbd5e1; }
+  </style>
+</head>
+<body>
+  <h1>⚽ Virtual English League</h1>
+  <div class="sub" id="info">Cargando historial de partidos...</div>
+
+  <div id="alertas"></div>
+
+  <div class="grid">
+    <div class="card">
+      <h3>Más de 2.5 Goles</h3>
+      <div class="val" id="over25">0%</div>
+      <div class="racha" id="racha-over">Sin racha</div>
+    </div>
+    <div class="card">
+      <h3>Ambos Anotan (BTTS)</h3>
+      <div class="val" id="btts">0%</div>
+      <div class="racha" id="racha-btts">Sin racha</div>
+    </div>
+    <div class="card">
+      <h3>Empates (X)</h3>
+      <div class="val" id="empates">0%</div>
+      <div class="racha" id="racha-empate">Sin racha</div>
+    </div>
+    <div class="card">
+      <h3>Local / Visita</h3>
+      <div class="val" id="lv" style="font-size:1.1rem;">0% / 0%</div>
+      <div class="racha" id="total-partidos">0 partidos</div>
+    </div>
+  </div>
+
+  <h2 style="font-size:1rem; margin-bottom:8px;">Últimos Resultados Guardados</h2>
+  <table>
+    <thead>
+      <tr>
+        <th>Hora</th>
+        <th>Partido</th>
+        <th>Marcador</th>
+        <th>+2.5</th>
+      </tr>
+    </thead>
+    <tbody id="tabla"></tbody>
+  </table>
+
+  <script>
+    function calcularRachaSin(lista, condicionFn) {
+      let c = 0;
+      for (let p of lista) {
+        if (!condicionFn(p)) c++;
+        else break;
+      }
+      return c;
+    }
+
+    async function cargar() {
+      try {
+        const res = await fetch('datos.json?t=' + Date.now());
+        if (!res.ok) throw new Error('Aún no hay datos');
+        const datos = await res.json();
+
+        if (!datos.length) {
+          document.getElementById('info').innerText = 'Aún no se han capturado partidos. Ejecuta el robot en Actions.';
+          return;
+        }
+
+        const total = datos.length;
+        const over25 = datos.filter(p => p.total_goles > 2.5).length;
+        const btts = datos.filter(p => p.ambos_anotan).length;
+        const empates = datos.filter(p => p.resultado === 'X').length;
+        const locales = datos.filter(p => p.resultado === '1').length;
+        const visitas = datos.filter(p => p.resultado === '2').length;
+
+        const sinOver = calcularRachaSin(datos, p => p.total_goles > 2.5);
+        const sinBtts = calcularRachaSin(datos, p => p.ambos_anotan);
+        const sinEmpate = calcularRachaSin(datos, p => p.resultado === 'X');
+
+        document.getElementById('info').innerText = `Última actualización: ${datos[0].capturado_en}`;
+        document.getElementById('over25').innerText = Math.round((over25 / total) * 100) + '%';
+        document.getElementById('btts').innerText = Math.round((btts / total) * 100) + '%';
+        document.getElementById('empates').innerText = Math.round((empates / total) * 100) + '%';
+        document.getElementById('lv').innerText = `${Math.round((locales/total)*100)}% / ${Math.round((visitas/total)*100)}%`;
+        document.getElementById('total-partidos').innerText = `${total} partidos analizados`;
+
+        document.getElementById('racha-over').innerText = `${sinOver} seguidos sin +2.5`;
+        document.getElementById('racha-btts').innerText = `${sinBtts} seguidos sin BTTS`;
+        document.getElementById('racha-empate').innerText = `${sinEmpate} seguidos sin empate`;
+
+        let alertasHtml = '';
+        if (sinEmpate >= 5) alertasHtml += `<div class="alerta">⚠️ <b>Racha detectada:</b> Van <b>${sinEmpate} partidos seguidos</b> sin empate.</div>`;
+        if (sinOver >= 4) alertasHtml += `<div class="alerta">⚠️ <b>Racha detectada:</b> Van <b>${sinOver} partidos seguidos</b> con menos de 2.5 goles.</div>`;
+        if (sinBtts >= 4) alertasHtml += `<div class="alerta">⚠️ <b>Racha detectada:</b> Van <b>${sinBtts} partidos seguidos</b> sin que ambos anoten.</div>`;
+        document.getElementById('alertas').innerHTML = alertasHtml;
+
+        const tbody = document.getElementById('tabla');
+        tbody.innerHTML = datos.slice(0, 50).map(p => `
+          <tr>
+            <td>${p.fecha}<br><small style="color:#94a3b8">${p.hora}</small></td>
+            <td><b>${p.local}</b> vs <b>${p.visita}</b></td>
+            <td><b>${p.goles_local}:${p.goles_visita}</b> <small style="color:#94a3b8">(${p.ht_local}:${p.ht_visita})</small></td>
+            <td><span class="badge ${p.total_goles > 2.5 ? 'b-si' : 'b-no'}">${p.total_goles > 2.5 ? 'SÍ' : 'NO'}</span></td>
+          </tr>
+        `).join('');
+      } catch (e) {
+        document.getElementById('info').innerText = 'Esperando la primera captura automática de datos...';
+      }
+    }
+    cargar();
+  </script>
+</body>
+</html>
