@@ -27,27 +27,43 @@ def extraer_metabet():
         page = context.new_page()
         print("Abriendo Metabet...")
         page.goto("https://metabet.tv", wait_until="domcontentloaded", timeout=60000)
-        page.wait_for_timeout(8000)
+        page.wait_for_timeout(12000)
 
-        try:
-            virtual_tab = page.locator("text=/Deporte.*virtual/i").first
-            if virtual_tab.is_visible():
-                virtual_tab.click()
-                page.wait_for_timeout(4000)
-        except Exception as e:
-            print("Aviso pestaña virtual:", e)
+        # Buscar en la página principal y en todos los iframes internos
+        todos_los_marcos = [page] + page.frames
+        print(f"Marcos detectados: {len(todos_los_marcos)}")
 
-        try:
-            english_league = page.locator("text=Virtual English League Matches").first
-            english_league.scroll_into_view_if_needed()
-            english_league.click()
-            page.wait_for_timeout(5000)
-        except Exception as e:
-            print("Aviso Virtual English League:", e)
+        for marco in todos_los_marcos:
+            try:
+                virtual_tab = marco.locator("text=/Deporte.*virtual/i").first
+                if virtual_tab.is_visible(timeout=2000):
+                    virtual_tab.click()
+                    print("Clic en Deportes Virtuales")
+                    page.wait_for_timeout(4000)
+            except Exception:
+                pass
 
-        texto_completo = page.inner_text("body")
-        lineas = [l.strip() for l in texto_completo.split("\n") if l.strip()]
-        print(f"Líneas leídas en pantalla: {len(lineas)}")
+            try:
+                english_league = marco.locator("text=/Virtual English League/i").first
+                if english_league.is_visible(timeout=2000):
+                    english_league.click()
+                    print("Clic en Virtual English League")
+                    page.wait_for_timeout(5000)
+            except Exception:
+                pass
+
+        # Leer texto de todos los marcos después de hacer clic
+        texto_total = ""
+        for idx, marco in enumerate(page.frames):
+            try:
+                t = marco.inner_text("body")
+                print(f"Marco {idx} ({marco.url[:40]}): {len(t)} caracteres")
+                texto_total += "\n" + t
+            except Exception:
+                pass
+
+        lineas = [l.strip() for l in texto_total.split("\n") if l.strip()]
+        print("Muestra de texto leído:", lineas[:25])
 
         patron_fecha = re.compile(r"^(\d{2}\.\d{2})\s+(\d{1,2}):(\d{2})$")
         patron_marcador = re.compile(r"^(\d+):(\d+)\((\d+):(\d+)\)$")
