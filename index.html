@@ -7,7 +7,7 @@
   <style>
     body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 14px; }
     h1 { font-size: 1.25rem; color: #38bdf8; margin: 0 0 4px; }
-    .sub { font-size: 0.8rem; color: #94a3b8; margin-bottom: 12px; }
+    .sub { font-size: 0.82rem; color: #94a3b8; margin-bottom: 12px; }
     .box { background: #1e293b; padding: 12px; border-radius: 12px; border: 1px solid #334155; margin-bottom: 14px; }
     textarea { width: 100%; height: 70px; background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 8px; padding: 8px; box-sizing: border-box; font-size: 0.8rem; }
     .btns { display: flex; gap: 8px; margin-top: 8px; }
@@ -28,10 +28,10 @@
 </head>
 <body>
   <h1>⚽ Virtual English League (Cuotas 20+)</h1>
-  <div class="sub" id="estado">Historial guardado en este teléfono: 0 partidos</div>
+  <div class="sub" id="estado">Guardados: 0 partidos</div>
 
   <div class="box">
-    <textarea id="entrada" placeholder="Pega aquí los datos copiados de Metabet (o usa el Marcador Mágico en Brave)..."></textarea>
+    <textarea id="entrada" placeholder="Pega aquí los datos copiados de Metabet..."></textarea>
     <div class="btns">
       <button class="btn-primary" onclick="procesarTexto()">📥 Analizar y Guardar</button>
       <button class="btn-danger" onclick="borrarTodo()">🗑️ Limpiar</button>
@@ -61,7 +61,7 @@
     </div>
   </div>
 
-  <h2 style="font-size:0.95rem; margin: 0 0 8px;">🔥 Partidos con Cuota 20+ (y últimos 50)</h2>
+  <h2 style="font-size:0.95rem; margin: 0 0 8px;">🔥 Partidos con Cuota 20+ (y últimos 80)</h2>
   <table>
     <thead>
       <tr>
@@ -75,45 +75,79 @@
   </table>
 
   <script>
-    let historial = JSON.parse(localStorage.getItem('metabet_vel_v1') || '[]');
+    let historial = JSON.parse(localStorage.getItem('metabet_vel_v2') || '[]');
 
     function extraerPartidos(texto) {
-      const lineas = texto.split('\n').map(l => l.trim()).filter(Boolean);
+      // Limpiar líneas vacías y unir fragmentos partidos por Shadow DOM
+      const raw = texto.split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('@') && !l.includes('{'));
       const nuevos = [];
-      const reFecha = /^(\d{2}\.\d{2})\s+(\d{1,2}):(\d{2})$/;
-      const reMarcador = /^(\d+):(\d+)\((\d+):(\d+)\)$/;
-      const reCuota = /^\d+(\.\d+)?$/;
 
-      for (let i = 0; i < lineas.length - 4; i++) {
-        const mF = lineas[i].match(reFecha);
-        const mM = lineas[i + 1].match(reMarcador);
-        if (mF && mM) {
-          const fecha = mF[1], h = mF[2], minStr = mF[3], min = parseInt(minStr, 10);
-          const gl = parseInt(mM[1], 10), gv = parseInt(mM[2], 10);
-          const local = lineas[i + 2], visita = lineas[i + 3];
-          const cuotas = [];
-          for (let j = i + 4; j < Math.min(i + 8, lineas.length); j++) {
-            if (reCuota.test(lineas[j])) cuotas.push(parseFloat(lineas[j]));
-          }
-          const c1 = cuotas[0] || 0, cx = cuotas[1] || 0, c2 = cuotas[2] || 0;
-          const res = gl > gv ? '1' : (gv > gl ? '2' : 'X');
-          const cGan = res === '1' ? c1 : (res === '2' ? c2 : cx);
-          const id = `${fecha}_${h}:${minStr}_${local}_${visita}`;
+      // Buscar cualquier patrón de fecha (DD.MM) seguido de hora (H:MM) y marcador (G:G)
+      for (let i = 0; i < raw.length - 5; i++) {
+        let fecha = '', hora = '', idxSig = i + 1;
 
-          nuevos.push({
-            id, fecha, hora: `${h}:${minStr}`, min, local, visita,
-            gl, gv, totalGoles: gl + gv, res, cGan,
-            es20: cGan >= 20,
-            enFranja: (min >= 40 || min <= 16),
-            es56: (min === 56)
-          });
+        // Caso 1: "29.12 4:00" en la misma línea
+        let mFH = raw[i].match(/^(\d{2}\.\d{2})\s+(\d{1,2}:\d{2})$/);
+        if (mFH) {
+          fecha = mFH[1];
+          hora = mFH[2];
+        } else if (/^\d{2}\.\d{2}$/.test(raw[i]) && /^\d{1,2}:\d{2}$/.test(raw[i + 1])) {
+          // Caso 2: "29.12" en una línea y "4:00" en la siguiente
+          fecha = raw[i];
+          hora = raw[i + 1];
+          idxSig = i + 2;
+        } else {
+          continue;
         }
+
+        // Buscar el marcador en las siguientes 3 líneas (ej. "0:4(0:2)" o "0:4")
+        let gl = null, gv = null, idxEq = -1;
+        for (let k = idxSig; k < Math.min(idxSig + 3, raw.length); k++) {
+          let mMarc = raw[k].match(/^(\d+):(\d+)/);
+          if (mMarc) {
+            gl = parseInt(mMarc[1], 10);
+            gv = parseInt(mMarc[2], 10);
+            // Saltar paréntesis de primer tiempo si vino en la línea siguiente ej "(0:2)"
+            idxEq = (raw[k + 1] && /^\(\d+:\d+\)$/.test(raw[k + 1])) ? k + 2 : k + 1;
+            break;
+          }
+        }
+
+        if (gl === null || idxEq + 1 >= raw.length) continue;
+
+        const local = raw[idxEq];
+        const visita = raw[idxEq + 1];
+        if (!local || !visita || /^\d+(\.\d+)?$/.test(local)) continue;
+
+        // Buscar cuotas numéricas en las siguientes 10 líneas
+        const cuotas = [];
+        for (let j = idxEq + 2; j < Math.min(idxEq + 12, raw.length); j++) {
+          if (/^\d{2}\.\d{2}/.test(raw[j])) break; // Llegamos al siguiente partido
+          if (/^\d+(\.\d+)?$/.test(raw[j])) {
+            const num = parseFloat(raw[j]);
+            if (num >= 1.01 && num <= 500) cuotas.push(num);
+          }
+        }
+
+        const c1 = cuotas[0] || 0, cx = cuotas[1] || 0, c2 = cuotas[2] || 0;
+        const min = parseInt(hora.split(':')[1], 10);
+        const res = gl > gv ? '1' : (gv > gl ? '2' : 'X');
+        const cGan = res === '1' ? c1 : (res === '2' ? c2 : cx);
+        const id = `${fecha}_${hora}_${local}_${visita}`;
+
+        nuevos.push({
+          id, fecha, hora, min, local, visita,
+          gl, gv, totalGoles: gl + gv, res, cGan,
+          es20: cGan >= 20,
+          enFranja: (min >= 40 || min <= 16),
+          es56: (min === 56)
+        });
       }
       return nuevos;
     }
 
-    function procesarTexto(textoExterno) {
-      const txt = textoExterno || document.getElementById('entrada').value;
+    function procesarTexto() {
+      const txt = document.getElementById('entrada').value;
       if (!txt.trim()) return;
       const encontrados = extraerPartidos(txt);
       const ids = new Set(historial.map(p => p.id));
@@ -125,23 +159,23 @@
           agregados++;
         }
       }
-      localStorage.setItem('metabet_vel_v1', JSON.stringify(historial));
+      localStorage.setItem('metabet_vel_v2', JSON.stringify(historial));
       document.getElementById('entrada').value = '';
-      renderizar(agregados);
+      renderizar(agregados, encontrados.length);
     }
 
     function borrarTodo() {
       if (confirm('¿Borrar todo el historial guardado en este teléfono?')) {
         historial = [];
-        localStorage.removeItem('metabet_vel_v1');
-        renderizar(0);
+        localStorage.removeItem('metabet_vel_v2');
+        renderizar(0, 0);
       }
     }
 
-    function renderizar(agregados = 0) {
+    function renderizar(agregados = 0, detectados = 0) {
       const total = historial.length;
       document.getElementById('estado').innerText =
-        `Guardados: ${total} partidos` + (agregados ? ` (+${agregados} nuevos)` : '');
+        `Guardados: ${total} partidos` + (detectados ? ` (Leídos: ${detectados} | Nuevos: +${agregados})` : '');
 
       const lista20 = historial.filter(p => p.es20);
       const enFranja20 = lista20.filter(p => p.enFranja).length;
