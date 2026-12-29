@@ -26,49 +26,63 @@ def extraer_metabet():
         )
         page = context.new_page()
         print("Abriendo Metabet...")
-        page.goto("https://metabet.tv/es/sport/results", wait_until="networkidle", timeout=60000)
-        page.wait_for_timeout(5000)
+        page.goto("https://metabet.tv", wait_until="domcontentloaded", timeout=60000)
+        page.wait_for_timeout(8000)
 
-        # Intentar hacer clic en Deportes Virtuales si está visible
         try:
             virtual_tab = page.locator("text=/Deporte.*virtual/i").first
             if virtual_tab.is_visible():
                 virtual_tab.click()
-                page.wait_for_timeout(3000)
+                page.wait_for_timeout(4000)
         except Exception as e:
             print("Aviso pestaña virtual:", e)
 
-        # Hacer clic en Virtual English League Matches
         try:
             english_league = page.locator("text=Virtual English League Matches").first
             english_league.scroll_into_view_if_needed()
             english_league.click()
-            page.wait_for_timeout(4000)
+            page.wait_for_timeout(5000)
         except Exception as e:
-            print("Error abriendo Virtual English League:", e)
+            print("Aviso Virtual English League:", e)
 
-        # Extraer todo el texto visible de la página
         texto_completo = page.inner_text("body")
         lineas = [l.strip() for l in texto_completo.split("\n") if l.strip()]
+        print(f"Líneas leídas en pantalla: {len(lineas)}")
 
-        # Buscar patrón de fecha/hora + marcador ej: "28.12 4:00" y "0:4(0:2)"
-        patron_fecha = re.compile(r"^(\d{2}\.\d{2})\s+(\d{1,2}:\d{2})$")
+        patron_fecha = re.compile(r"^(\d{2}\.\d{2})\s+(\d{1,2}):(\d{2})$")
         patron_marcador = re.compile(r"^(\d+):(\d+)\((\d+):(\d+)\)$")
+        patron_cuota = re.compile(r"^\d+(\.\d+)?$")
 
-        for i in range(len(lineas) - 3):
+        for i in range(len(lineas) - 4):
             m_fecha = patron_fecha.match(lineas[i])
             m_marcador = patron_marcador.match(lineas[i + 1])
             if m_fecha and m_marcador:
-                fecha, hora = m_fecha.groups()
+                fecha, hora_h, minuto_str = m_fecha.groups()
+                hora = f"{hora_h}:{minuto_str}"
+                minuto = int(minuto_str)
                 g_local, g_visita, g1_local, g1_visita = map(int, m_marcador.groups())
                 eq_local = lineas[i + 2]
                 eq_visita = lineas[i + 3]
+
+                cuotas = []
+                for j in range(i + 4, min(i + 8, len(lineas))):
+                    if patron_cuota.match(lineas[j]):
+                        cuotas.append(float(lineas[j]))
+                
+                c1 = cuotas[0] if len(cuotas) >= 1 else 0.0
+                cx = cuotas[1] if len(cuotas) >= 2 else 0.0
+                c2 = cuotas[2] if len(cuotas) >= 3 else 0.0
+
+                res = "1" if g_local > g_visita else ("2" if g_visita > g_local else "X")
+                cuota_ganadora = c1 if res == "1" else (c2 if res == "2" else cx)
+                en_franja_40_16 = (minuto >= 40 or minuto <= 16)
 
                 id_partido = f"{fecha}_{hora}_{eq_local}_{eq_visita}"
                 partidos_nuevos.append({
                     "id": id_partido,
                     "fecha": fecha,
                     "hora": hora,
+                    "minuto": minuto,
                     "local": eq_local,
                     "visita": eq_visita,
                     "goles_local": g_local,
@@ -77,7 +91,12 @@ def extraer_metabet():
                     "ht_visita": g1_visita,
                     "total_goles": g_local + g_visita,
                     "ambos_anotan": (g_local > 0 and g_visita > 0),
-                    "resultado": "1" if g_local > g_visita else ("2" if g_visita > g_local else "X"),
+                    "resultado": res,
+                    "cuotas": [c1, cx, c2],
+                    "cuota_ganadora": cuota_ganadora,
+                    "es_cuota_20": (cuota_ganadora >= 20.0),
+                    "en_franja_40_16": en_franja_40_16,
+                    "es_minuto_56": (minuto == 56),
                     "capturado_en": datetime.now().strftime("%Y-%m-%d %H:%M")
                 })
 
