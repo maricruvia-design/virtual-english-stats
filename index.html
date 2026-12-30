@@ -23,7 +23,8 @@
     .detail { font-size: 0.75rem; color: #cbd5e1; margin-top: 3px; }
     .filtros { display: flex; gap: 8px; margin-bottom: 10px; }
     select { flex: 1; background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 9px; border-radius: 8px; font-size: 0.82rem; font-weight: bold; }
-    .equipo-box { background: #172554; border: 1px solid #3b82f6; padding: 10px; border-radius: 10px; margin-bottom: 12px; font-size: 0.82rem; display: none; }
+    .equipo-box { background: #172554; border: 1px solid #3b82f6; padding: 10px; border-radius: 10px; margin-bottom: 10px; font-size: 0.82rem; display: none; }
+    .patron-box { background: #1e1b4b; border: 1px solid #8b5cf6; padding: 10px; border-radius: 10px; margin-bottom: 12px; font-size: 0.82rem; color: #e9d5ff; }
     table { width: 100%; border-collapse: collapse; background: #1e293b; border-radius: 10px; overflow: hidden; font-size: 0.8rem; }
     th, td { padding: 8px 6px; text-align: left; border-bottom: 1px solid #334155; }
     th { background: #020617; color: #94a3b8; }
@@ -80,6 +81,7 @@
   </div>
 
   <div class="equipo-box" id="panel-equipo"></div>
+  <div class="patron-box" id="panel-patrones">📈 Calculando frecuencias...</div>
 
   <table>
     <thead>
@@ -149,7 +151,6 @@
       }
       return nuevos;
     }
-
     function procesarTexto() {
       var txt = document.getElementById('entrada').value;
       if (!txt.trim()) return;
@@ -197,9 +198,9 @@
 
     function descargarExcel() {
       if (!historial.length) return alert('Aún no hay partidos guardados.');
-      var csv = 'Fecha,Hora,Minuto,Local,Visita,Goles Local,Goles Visita,Resultado,Cuota Ganadora,Franja 40-16,Minuto 56\n';
+      var csv = 'Fecha,Hora,Minuto,Posicion,Local,Visita,Goles Local,Goles Visita,Resultado,Cuota Ganadora,Franja 40-16,Minuto 56\n';
       historial.forEach(function(p) {
-        csv += p.fecha + ',' + p.hora + ',' + p.min + ',"' + p.local + '","' + p.visita + '",' + p.gl + ',' + p.gv + ',' + p.res + ',' + p.cGan + ',' + (p.enFranja ? 'SI' : 'NO') + ',' + (p.es56 ? 'SI' : 'NO') + '\n';
+        csv += p.fecha + ',' + p.hora + ',' + p.min + ',' + (p.pos || '') + ',"' + p.local + '","' + p.visita + '",' + p.gl + ',' + p.gv + ',' + p.res + ',' + p.cGan + ',' + (p.enFranja ? 'SI' : 'NO') + ',' + (p.es56 ? 'SI' : 'NO') + '\n';
       });
       var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
       var url = URL.createObjectURL(blob);
@@ -225,6 +226,14 @@
       document.getElementById('estado').textContent =
         'Guardados: ' + historial.length + ' partidos' + (detectados ? ' (Leídos: ' + detectados + ' | Nuevos: +' + agregados + ')' : '');
 
+      var conteoGlobal = {};
+      for (var g = historial.length - 1; g >= 0; g--) {
+        var pg = historial[g];
+        var claveG = pg.fecha + '_' + pg.hora;
+        conteoGlobal[claveG] = (conteoGlobal[claveG] || 0) + 1;
+        pg.pos = conteoGlobal[claveG];
+      }
+
       var base = eqSel === 'TODOS'
         ? historial
         : historial.filter(function(p) { return p.local === eqSel || p.visita === eqSel; });
@@ -243,6 +252,21 @@
       } else {
         panelEq.style.display = 'none';
       }
+
+      var porMinuto = {}, porPos = {};
+      var umbral = minCuota > 0 ? minCuota : 5;
+      base.forEach(function(pm) {
+        if (pm.cGan >= umbral) {
+          porMinuto[pm.min] = (porMinuto[pm.min] || 0) + 1;
+          porPos[pm.pos] = (porPos[pm.pos] || 0) + 1;
+        }
+      });
+      var topMin = Object.keys(porMinuto).sort(function(a, b) { return porMinuto[b] - porMinuto[a]; }).slice(0, 3);
+      var topPos = Object.keys(porPos).sort(function(a, b) { return porPos[b] - porPos[a]; }).slice(0, 3);
+      document.getElementById('panel-patrones').textContent = '📈 Historial cuotas ' + umbral + '+ — Top Minutos: ' +
+        (topMin.length ? topMin.map(function(k) { return ':' + ('0' + k).slice(-2) + ' (' + porMinuto[k] + ')'; }).join(', ') : 'Sin datos') +
+        ' | Top Posición en tanda: ' +
+        (topPos.length ? topPos.map(function(k) { return '#' + k + ' (' + porPos[k] + ')'; }).join(', ') : 'Sin datos');
 
       var total = base.length;
       var altas = base.filter(function(p) { return p.cGan >= minCuota && minCuota > 0; });
@@ -273,7 +297,7 @@
       listaMostrar.forEach(function(p) {
         var fila = tbody.insertRow();
         var cHora = fila.insertCell();
-        cHora.textContent = p.hora + (p.es56 ? ' 🎯' : (p.enFranja ? ' ⏱️' : ''));
+        cHora.textContent = p.hora + ' [#' + (p.pos || '?') + ']' + (p.es56 ? ' 🎯' : (p.enFranja ? ' ⏱️' : ''));
 
         var cPart = fila.insertCell();
         cPart.textContent = p.local + ' - ' + p.visita;
