@@ -140,8 +140,7 @@
         var min = parseInt(hora.split(':')[1], 10);
         var res = gl > gv ? '1' : (gv > gl ? '2' : 'X');
         var cGan = res === '1' ? c1 : (res === '2' ? c2 : cx);
-        var id = fecha + '_' + hora + '_' + local + '_' + visita;
-
+        var id = fecha + '_' + hora + '_' + local + '_' + visita + '_' + gl + ':' + gv;
         nuevos.push({
           id: id, fecha: fecha, hora: hora, min: min, local: local, visita: visita,
           gl: gl, gv: gv, totalGoles: gl + gv, res: res, cGan: cGan,
@@ -158,18 +157,16 @@
       var ids = {};
       historial.forEach(function(p) { ids[p.id] = true; });
       var agregados = 0;
+            var listaNuevos = [];
       encontrados.forEach(function(p) {
         if (!ids[p.id]) {
-          historial.push(p);
+          listaNuevos.push(p);
           ids[p.id] = true;
           agregados++;
         }
       });
-      historial.sort(function(a, b) {
-        var fa = a.fecha.split('.').reverse().join('') + ('0' + a.hora).slice(-5);
-        var fb = b.fecha.split('.').reverse().join('') + ('0' + b.hora).slice(-5);
-        return fb.localeCompare(fa);
-      });
+      historial = listaNuevos.concat(historial);
+      
       localStorage.setItem('metabet_vel_v2', JSON.stringify(historial));
       document.getElementById('entrada').value = '';
       actualizarSelectorEquipos();
