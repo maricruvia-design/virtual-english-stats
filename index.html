@@ -9,11 +9,11 @@
     h1 { font-size: 1.2rem; color: #38bdf8; margin: 0 0 4px; }
     .sub { font-size: 0.8rem; color: #94a3b8; margin-bottom: 10px; }
     .box { background: #1e293b; padding: 10px; border-radius: 12px; border: 1px solid #334155; margin-bottom: 12px; }
-    textarea { width: 100%; height: 60px; background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 8px; padding: 8px; box-sizing: border-box; font-size: 0.8rem; }
+    textarea { width: 100%; height: 48px; background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 8px; padding: 8px; box-sizing: border-box; font-size: 0.8rem; }
     .btns { display: flex; gap: 6px; margin-top: 8px; }
     button { padding: 10px 8px; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 0.8rem; }
-    .btn-primary { background: #22c55e; color: #052e16; flex: 2; }
-    .btn-excel { background: #0284c7; color: #fff; flex: 1.1; }
+    .btn-primary { background: #22c55e; color: #052e16; flex: 2.2; }
+    .btn-excel { background: #0284c7; color: #fff; flex: 1; }
     .btn-danger { background: #334155; color: #f87171; flex: 0.8; }
     .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 12px; }
     .card { background: #1e293b; padding: 11px; border-radius: 10px; border: 1px solid #334155; }
@@ -36,9 +36,9 @@
   <div class="sub" id="estado">Guardados: 0 partidos</div>
 
   <div class="box">
-    <textarea id="entrada" placeholder="Pega aquí los datos copiados de Metabet..."></textarea>
+    <textarea id="entrada" placeholder="Opcional: pegar manual aquí..."></textarea>
     <div class="btns">
-      <button class="btn-primary" onclick="procesarTexto()">📥 Analizar</button>
+      <button class="btn-primary" onclick="pegarYAnalizar()">📋 Pegar y Analizar</button>
       <button class="btn-excel" onclick="descargarExcel()">📊 Excel</button>
       <button class="btn-danger" onclick="borrarTodo()">🗑️ Borrar</button>
     </div>
@@ -141,6 +141,7 @@
         var res = gl > gv ? '1' : (gv > gl ? '2' : 'X');
         var cGan = res === '1' ? c1 : (res === '2' ? c2 : cx);
         var id = fecha + '_' + hora + '_' + local + '_' + visita + '_' + gl + ':' + gv;
+
         nuevos.push({
           id: id, fecha: fecha, hora: hora, min: min, local: local, visita: visita,
           gl: gl, gv: gv, totalGoles: gl + gv, res: res, cGan: cGan,
@@ -150,23 +151,35 @@
       }
       return nuevos;
     }
-    function procesarTexto() {
-      var txt = document.getElementById('entrada').value;
+    function pegarYAnalizar() {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        navigator.clipboard.readText().then(function(txt) {
+          if (!txt || !txt.trim()) return alert('Portapapeles vacío. Toca primero COPIAR PARTIDOS en Metabet.');
+          procesarTexto(txt);
+        }).catch(function() {
+          var manual = document.getElementById('entrada').value;
+          if (manual.trim()) procesarTexto(manual);
+          else alert('Toca dentro del cuadro de arriba y dale a Pegar.');
+        });
+      } else {
+        procesarTexto(document.getElementById('entrada').value);
+      }
+    }
+
+    function procesarTexto(textoDirecto) {
+      var txt = textoDirecto || document.getElementById('entrada').value;
       if (!txt.trim()) return;
       var encontrados = extraerPartidos(txt);
       var ids = {};
       historial.forEach(function(p) { ids[p.id] = true; });
       var agregados = 0;
-            var listaNuevos = [];
       encontrados.forEach(function(p) {
         if (!ids[p.id]) {
-          listaNuevos.push(p);
+          historial.push(p);
           ids[p.id] = true;
           agregados++;
         }
       });
-      historial = listaNuevos.reverse().concat(historial);
-      
       localStorage.setItem('metabet_vel_v2', JSON.stringify(historial));
       document.getElementById('entrada').value = '';
       actualizarSelectorEquipos();
