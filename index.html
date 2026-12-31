@@ -23,7 +23,7 @@
     .detail { font-size: 0.75rem; color: #cbd5e1; margin-top: 3px; }
     .filtros { display: flex; gap: 8px; margin-bottom: 10px; }
     select { flex: 1; background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 9px; border-radius: 8px; font-size: 0.82rem; font-weight: bold; }
-    .equipo-box { background: #172554; border: 1px solid #3b82f6; padding: 10px; border-radius: 10px; margin-bottom: 10px; font-size: 0.82rem; display: none; }
+    .equipo-box { background: #172554; border: 1px solid #3b82f6; padding: 10px; border-radius: 10px; margin-bottom: 10px; font-size: 0.82rem; display: none; line-height: 1.45; }
     .tabs-eq { display: none; gap: 6px; margin-bottom: 10px; }
     .tab-btn { flex: 1; padding: 8px 4px; border-radius: 8px; font-size: 0.76rem; background: #1e293b; color: #cbd5e1; border: 1px solid #475569; }
     .tab-btn.activo { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
@@ -103,7 +103,6 @@
     </thead>
     <tbody id="tabla"></tbody>
   </table>
-
   <script>
     var historial = JSON.parse(localStorage.getItem('metabet_vel_v2') || '[]');
     var tabEqActual = 'TODOS';
@@ -195,6 +194,7 @@
       }
       return nuevos;
     }
+
     function pegarYAnalizar() {
       if (navigator.clipboard && navigator.clipboard.readText) {
         navigator.clipboard.readText().then(function(txt) {
@@ -229,7 +229,6 @@
       actualizarSelectorEquipos();
       renderizar(agregados, encontrados.length);
     }
-
     function actualizarSelectorEquipos() {
       var sel = document.getElementById('filtro-equipo');
       var actual = sel.value;
@@ -296,25 +295,41 @@
       var tabsEq = document.getElementById('tabs-equipo');
 
       if (eqSel !== 'TODOS' && base.length > 0) {
-        var sinGanar = 0, sinEmpatar = 0, sinOverEq = 0;
-        var ganados = 0, perdidos = 0, empatados = 0;
+        var sinGanar = 0, ganados = 0, perdidos = 0, empatados = 0, h2h = {};
 
         for (var i = base.length - 1; i >= 0; i--) {
           var gano = (base[i].local === eqSel && base[i].res === '1') || (base[i].visita === eqSel && base[i].res === '2');
           if (!gano) sinGanar++; else break;
         }
-        for (var j = base.length - 1; j >= 0; j--) { if (base[j].res !== 'X') sinEmpatar++; else break; }
-        for (var k = base.length - 1; k >= 0; k--) { if (base[k].totalGoles <= 2.5) sinOverEq++; else break; }
 
         base.forEach(function(p) {
+          var rival = p.local === eqSel ? p.visita : p.local;
+          if (!h2h[rival]) h2h[rival] = { g: 0, p: 0, pj: 0 };
+          h2h[rival].pj++;
           var gano = (p.local === eqSel && p.res === '1') || (p.visita === eqSel && p.res === '2');
-          if (gano) ganados++;
-          else if (p.res === 'X') empatados++;
-          else perdidos++;
+          if (gano) { ganados++; h2h[rival].g++; }
+          else if (p.res === 'X') { empatados++; }
+          else { perdidos++; h2h[rival].p++; }
         });
 
+        var rivales = Object.keys(h2h);
+        var mejorRival = rivales.slice().sort(function(a, b) {
+          return (h2h[b].g - h2h[a].g) || ((h2h[b].g / h2h[b].pj) - (h2h[a].g / h2h[a].pj));
+        })[0];
+        var peorRival = rivales.slice().sort(function(a, b) {
+          return (h2h[b].p - h2h[a].p) || ((h2h[b].p / h2h[b].pj) - (h2h[a].p / h2h[a].pj));
+        })[0];
+
+        var txtMejor = (mejorRival && h2h[mejorRival].g > 0)
+          ? mejorRival + ' (' + h2h[mejorRival].g + '/' + h2h[mejorRival].pj + ')'
+          : 'Sin victorias aún';
+        var txtPeor = (peorRival && h2h[peorRival].p > 0)
+          ? peorRival + ' (' + h2h[peorRival].p + '/' + h2h[peorRival].pj + ')'
+          : 'Sin derrotas aún';
+
         panelEq.style.display = 'block';
-        panelEq.textContent = '📊 ' + eqSel + ' (' + base.length + ' PJ): ' + ganados + 'G - ' + empatados + 'E - ' + perdidos + 'P | Racha actual: ' + sinGanar + ' sin ganar, ' + sinEmpatar + ' sin empatar';
+        panelEq.innerHTML = '📊 <b>' + eqSel + '</b> (' + base.length + ' PJ): ' + ganados + 'G - ' + empatados + 'E - ' + perdidos + 'P | Racha: ' + sinGanar + ' sin ganar<br>' +
+          '🔥 <b>Más le gana a:</b> ' + txtMejor + ' &nbsp;|&nbsp; 💀 <b>Más pierde con:</b> ' + txtPeor;
 
         tabsEq.style.display = 'flex';
         document.getElementById('tab-TODOS').textContent = '📋 Todos (' + base.length + ')';
