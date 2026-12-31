@@ -165,7 +165,7 @@
           agregados++;
         }
       });
-      historial = listaNuevos.concat(historial);
+      historial = listaNuevos.reverse().concat(historial);
       
       localStorage.setItem('metabet_vel_v2', JSON.stringify(historial));
       document.getElementById('entrada').value = '';
@@ -289,7 +289,7 @@
 
       var tbody = document.getElementById('tabla');
       tbody.innerHTML = '';
-      var listaMostrar = (minCuota > 0 ? base.filter(function(p) { return p.cGan >= minCuota; }) : base).slice(0, 100);
+      var listaMostrar = (minCuota > 0 ? base.filter(function(p) { return p.cGan >= minCuota; }) : base).slice(-100).reverse();
 
       listaMostrar.forEach(function(p) {
         var fila = tbody.insertRow();
